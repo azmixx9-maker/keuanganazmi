@@ -1,26 +1,17 @@
 {
- "name": "Azmi Finance",
- "short_name": "Azmi Finance",
- "description": "Kontrol keuangan harian berbasis siklus gajian",
- "start_url": "./",
- "scope": "./",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#F4F7FB",
- "theme_color": "#003D79",
- "lang": "id",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
-  }
- ]
+  "name": "OPA HR Admin Corp Tools",
+  "short_name": "OPA HR",
+  "description": "Aplikasi kerja Admin HR OPA: kontrak, rekrutmen, absensi, dokumen, PPh 21, slip gaji.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6fb",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

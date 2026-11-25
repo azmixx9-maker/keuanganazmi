@@ -1,23 +1,36 @@
-const V='azmi-20261116c';
-const CORE=['./','manifest.webmanifest','icon-180.png','icon-192.png','logos/bca.png','logos/bri.png','logos/blu.png'];
-self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(V).then(c=>Promise.allSettled(CORE.map(u=>c.add(u)))).then(()=>self.skipWaiting()));
+/* OPA HR Admin Corp Tools: service worker tahap 1 (PWA).
+   Tujuan: aplikasi tetap terbuka bila sinyal putus sesaat, tanpa membuat versi lama "menempel".
+   Aturan:
+   - Berkas aplikasi (satu origin): jaringan dulu, cadangan dari cache bila offline.
+   - Library CDN (jsDelivr, cdnjs, Google Fonts): pakai cache lalu segarkan di belakang layar.
+   - Supabase (data, login, berkas) TIDAK PERNAH disentuh/di-cache. Data selalu langsung ke cloud.
+   Naikkan VERSI bila daftar PRECACHE berubah. */
+const VERSI = 'opa-pwa-v1';
+const PRECACHE = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSI).then(c => Promise.all(PRECACHE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
 });
-self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSI).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-self.addEventListener('fetch',e=>{
-  const r=e.request,u=new URL(r.url);
-  if(r.method!=='GET'||u.origin!==location.origin)return;
-  const html=r.mode==='navigate'||/(\/|\.html)$/.test(u.pathname)||(r.headers.get('accept')||'').includes('text/html');
-  if(html){
-    // jaringan dulu supaya revisi langsung terlihat, cache sebagai cadangan offline
-    e.respondWith(fetch(r,{cache:'no-cache'}).then(res=>{const c=res.clone();caches.open(V).then(x=>x.put(r,c));return res}).catch(()=>caches.match(r).then(m=>m||caches.match('./'))));
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  let u; try { u = new URL(r.url); } catch (_) { return; }
+  if (u.hostname.endsWith('supabase.co') || u.hostname.endsWith('supabase.in')) return;
+  if (u.origin === self.location.origin) {
+    e.respondWith(fetch(r).then(res => {
+      if (res && res.ok) { const cp = res.clone(); caches.open(VERSI).then(c => c.put(r, cp)).catch(() => {}); }
+      return res;
+    }).catch(() => caches.match(r).then(m => m || (r.mode === 'navigate' ? caches.match('index.html') : undefined))));
     return;
   }
-  // aset statis: cache dulu, perbarui di belakang
-  e.respondWith(caches.match(r).then(m=>{
-    const n=fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(x=>x.put(r,c))}return res}).catch(()=>m);
-    return m||n;
-  }));
+  if (CDN.includes(u.hostname)) {
+    e.respondWith(caches.open(VERSI).then(c => c.match(r).then(m => {
+      const net = fetch(r).then(res => { if (res && (res.ok || res.type === 'opaque')) c.put(r, res.clone()); return res; }).catch(() => m);
+      return m || net;
+    })));
+  }
 });

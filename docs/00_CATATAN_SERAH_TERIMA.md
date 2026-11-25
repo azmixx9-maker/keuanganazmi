@@ -1,10 +1,10 @@
-# Catatan Serah Terima: OPA HR Admin Corp Tools v87 (sebelumnya OPA HR Suite 4in1)
+# Catatan Serah Terima: OPA HR Admin Corp Tools v88 (sebelumnya OPA HR Suite 4in1)
 
 Dokumen ini untuk AI/developer yang melanjutkan. Pemilik **tidak paham coding**: jelaskan langkah klik demi klik, satu tahap per satu, dan selalu serahkan hasil berupa berkas siap unggah.
 
 ## 0. Prompt siap tempel (salin ke AI pengembang)
 ```
-Anda senior front-end engineer. Lanjutkan proyek "OPA HR Admin Corp Tools v87".
+Anda senior front-end engineer. Lanjutkan proyek "OPA HR Admin Corp Tools v88".
 Baca dulu docs/00_CATATAN_SERAH_TERIMA.md di repo (saya lampirkan repo ZIP-nya).
 Aturan: UI berbahasa Indonesia; pemilik tidak paham coding, jadi jelaskan langkah klik demi klik;
 ubah seperlunya saja (jangan refactor besar); jaga data lama tetap aman; hasilkan berkas siap unggah
@@ -14,6 +14,14 @@ Tugas saya sekarang: <tulis permintaan di sini>
 
 ## 0b. Penamaan
 Nama produk kini **OPA HR Admin Corp Tools**. Nama internal lama TETAP dipertahankan dan jangan diganti: kunci penyimpanan `opa-hr-suite-*`, penanda cadangan `app:'opa-hr-suite'` (dicek saat Pulihkan), `meta app-version`, dan `VER`. Mengubahnya membuat cadangan lama tidak bisa dipulihkan. Hanya teks yang tampil ke pengguna (judul tab, nama di sidebar, layar kunci, pesan) yang diganti. Ini project Supabase/GitHub/Vercel **baru**; sambungan ke project lama sengaja dihapus.
+
+## 0c. Dokumen kerja lanjutan
+Baca juga `docs/PANDUAN_UIUX.md` (token dan aturan tampilan), `docs/ALUR_KERJA_PER_STEP.md` (siklus per step, Step 9–13, jalur APK) dan `docs/PANDUAN_APK_TAHAP1.md`. Struktur repo kini juga memuat `manifest.webmanifest`, `sw.js`, `icons/`, `apk/`, `.github/workflows/build-apk.yml`, dan `src/shell/pwa100js.js`.
+
+## 0d. Step 9 (Absensi) dan lingkup layar
+- Pemilik memutuskan: **hanya laptop/PC**. Jangan mengerjakan tampilan HP, layar sentuh, atau APK kecuali diminta lagi.
+- `src/shell/index.template.html`: konstanta `DB101` (`<style id="opa-db101">`, modul indeks 1) didaftarkan di `load(i)` setelah `DB99`. Rincian: `docs/CHANGELOG-STEP9-MODUL-ABSENSI.md`.
+- Pola yang dipakai ulang untuk Step 10-13: variabel aksen di `html:root`, versi gelap di `html:root[data-theme="dark"]`, aturan lebar di `@media(min-width:861px)`, selektor `html body ...`. Bila garis aksen judul hilang, cek `content:none` dari blok lama.
 
 ## 1. Gambaran
 Aplikasi HR internal untuk satu pengguna utama (pemilik) dan beberapa admin. Satu berkas `index.html` (±2 MB) berisi:
@@ -154,6 +162,120 @@ Berkas: `src/shell/opa-cloud.js` (`selfTest(client, me)`, tombol `#supaTestBtn` 
 - Dialog yang menjalankan 9 pemeriksaan berurutan dan menampilkan hasil per baris (✓ ! ✕ i) dengan saran perbaikan berbahasa Indonesia: login+profil aktif; baca `app_data`; tulis + nomor versi naik otomatis (trigger `opa_touch`); baca `app_files`; unggah/unduh/hapus di bucket `arsip` (`uji/tes-*.txt`); RPC `opa_orphan_objects`; Realtime (subscribe lalu upsert kunci `__uji_realtime` dan menunggu event 9 dtk); perbandingan kunci `SYNC_KEYS` lokal vs cloud; pengingat cek manual "Allow new users to sign up".
 - Baris uji sementara memakai kunci `__uji_koneksi` dan `__uji_realtime` di `app_data` dan dihapus di blok `finally`. Kunci itu tidak ada di `SYNC_KEYS`, jadi tidak diterapkan ke data aplikasi oleh realtime utama. Tombol "Salin hasil" menghasilkan teks tanpa URL/kunci Supabase.
 - **Diuji hanya dengan klien Supabase tiruan di memori** (skenario semua baik dan skenario tabel/bucket/RPC/trigger hilang); `selfTest(client, me)` menerima klien dan sesi sebagai argumen supaya bisa diuji tanpa jaringan. **Belum dijalankan terhadap Supabase asli**: perilaku nyata Realtime, pesan galat asli, dan RLS masih perlu dikonfirmasi oleh pemilik lewat panduan. Bila ada hasil ✕/! dari Supabase asli, perbaiki sumbernya (SQL/pengaturan) dan, bila perlu, sesuaikan teks `hint()`.
+
+## 4n. Perubahan (v88): arsip dan pencarian berkas
+Berkas: `src/modul/dokumen.html` (`arcRows`, `V.arsip`, `arcList`, `arcMatch`, `arcSearch`), `src/shell/opa-cloud.js` (`fileLabels`, `fileType`, `openFiles`), `src/shell/index.template.html` (judul tab v88 + 1 baris CSS `.opf-hd #ofQ`/`.opf-ct`).
+- **Arsip Dokumen satu pintu**: `V.arsip` (override di bagian bawah modul) dulu hanya menampilkan unggahan manual (`DB.arc`); tampilan lengkap di literal `arsip()` tertimpa dan tidak pernah terpakai. Kini `V.arsip` memakai `arcRows()` (Surat Keluar, Surat Masuk, Memo, Laporan Absensi, ringkasan Kontrak, Unggahan, Arsip manual) dengan chip kelompok, filter status/bulan, ekspor CSV, tombol "Arsipkan N surat terkirim", dan daftar "Perlu diperiksa" (dilipat). Literal `arsip()` lama dibiarkan (kode mati).
+- **Cari langsung**: kotak cari memakai `oninput` (jeda 120 ms) dan hanya menggambar ulang daftar (`arcList`), jadi kursor tidak hilang. Pencarian multi-kata (semua kata harus cocok) atas jenis, nomor, nama/outlet, perihal, status, tanggal, dan nama berkas (`r.f`). Daftar menampilkan 100 baris, tombol "Tampilkan 100 lagi".
+- Baris unggahan punya tombol Detail (`drArc`, tempat Hapus); baris Surat Masuk/Memo yang punya lampiran punya tombol Lihat; surat berstatus Diarsipkan punya "Buka kembali" (`unarc`).
+- **Berkas Online**: data dimuat sekali per kelompok (`fetchAll`, tanpa batas 300), pencarian dan filter jenis (PDF/Excel/Word/Gambar/Lainnya) dilakukan di perangkat. Bawaan sekarang "Semua berkas". Lampiran disimpan di cloud dengan nama internal (kunci), jadi nama asli dan keterangan dicari dari data aplikasi lewat `fileLabels()` (butuh modul Kontrak dan Dokumen sudah termuat, yaitu setelah login). Bila label tidak ditemukan, tampil nama internal seperti sebelumnya. Tombol Lihat (PDF/gambar) memakai signed URL tanpa `download`. Esc menutup panel.
+- Tidak ada perubahan struktur data atau SQL. Diuji di Chromium headless: Arsip Dokumen dengan data contoh (cari, grup, bulan, kosong), panel Berkas Online dengan klien Supabase tiruan (407 berkas, cari berkas di luar 300 terbaru, label lampiran Dokumen/Kontrak/CV, Esc). **Belum diuji terhadap Supabase asli**: perilaku signed URL tanpa `download` dan jumlah berkas besar perlu dikonfirmasi pemilik.
+- Belum dikerjakan (opsi D): Ctrl+K belum mencari berkas arsip/Berkas Online.
+
+## 4o. Upgrade UX Tahap 1 (v89): login, offline, bantuan pintasan, fokus keyboard
+Berkas: `src/shell/ux89js.js` (baru, `{{INC:ux89js}}`), blok `<style id="ux89">` di `index.template.html`. Tidak ada perubahan data, SQL, atau modul.
+- Login: kursor otomatis di Email (atau Kata sandi bila email sudah diingat), Enter di Email pindah ke Kata sandi, peringatan Caps Lock, tombol Masuk berputar saat diproses, pesan galat dibacakan pembaca layar (`role=alert`). Email terakhir diingat di `localStorage` kunci `opa-last-email` (per perangkat, tidak disinkron, tanpa kata sandi).
+- Banner "Tidak ada internet" muncul di atas layar saat offline dan hilang saat online lagi.
+- Tekan `?` (di luar kolom isian) untuk bantuan pintasan; Esc/klik luar menutup.
+- Cincin fokus jelas untuk pengguna keyboard (`:focus-visible`), tidak muncul saat klik mouse.
+- Diuji di Chromium headless: tanpa galat JS. Belum diuji setelah login Supabase asli.
+
+## 4o2. Upgrade UX Tahap 2 (v90): pencarian Ctrl+K lebih pintar
+Berkas: `src/shell/index.template.html` (`sdraw`, `sopen`, `sclose`, CSS `.sch`, `#sres mark`). Indeks data (`index()`) tidak diubah; sumber pencarian tetap sama (karyawan, kontrak, kandidat, absensi, surat, memo, arsip, therapist, BP21, slip).
+- Pencarian multi-kata (semua kata harus cocok), diurutkan: nama persis > diawali > mengandung > cocok di keterangan. Kata yang cocok ditandai kuning.
+- Chip filter per jenis (Karyawan, Kontrak, Surat Keluar, dst.) dengan jumlah hasil; muncul bila hasil lebih dari satu jenis. Maksimal 40 hasil.
+- Saat kotak kosong: 5 pencarian terakhir (`localStorage` kunci `opa-recent-search`, per perangkat, tidak disinkron) + pintasan ke Menu Utama, 4 modul, dan Catatan & Pengingat.
+- Pesan "tidak ditemukan" kini memberi saran. Ada `role="listbox"` dan label untuk pembaca layar.
+- Diuji di Chromium headless dengan data contoh (urutan, chip, filter, tandai, tersimpan terakhir, tanpa galat JS). Belum diuji dengan data asli dan belum mencakup isi Berkas Online (butuh Supabase; opsi lanjutan).
+
+## 4o3. Upgrade UX Tahap 3 (v91): Daftar Kontrak
+Berkas: `src/modul/kontrak-rekrutmen.html` (blok `<script id="v91-daftar">` di paling akhir, setelah skrip utama). Kode lama TIDAK diubah: blok ini membungkus `vList` dan `lb` (`_vl`, `_lb`) lalu menambah fitur. Jangan menyisipkan kode ke tengah skrip utama modul ini: sebagian isinya berada di dalam string ber-escape dan mudah rusak.
+- **Chip status** di atas tabel (Semua, Menunggu TTD, Segera Berakhir, Berjalan, dst.) dengan jumlah dan titik warna. Jumlah mengikuti filter lain (outlet/jenis/cari). Klik lagi = lepas filter status; dropdown status ikut sinkron.
+- **Filter tersimpan**: tombol "+ Simpan filter" (muncul bila ada filter aktif), chip nama filter, tanda × untuk hapus. Maksimal 8, disimpan di `localStorage` kunci `opa-cd-views` (per perangkat, tidak disinkron). Tombol "Hapus filter".
+- **Urutan**: terbaru (bawaan), berakhir terdekat (yang sudah berakhir di bawah), nama A-Z (`FL.sort`).
+- Teks "N kontrak sesuai filter", bar aksi terpilih menempel di atas saat menggulir + tombol "Batal pilih", tombol "Hapus filter" pada status kosong.
+- Diuji di Chromium headless dengan data contoh (chip, filter, simpan, terapkan, reset, urutan, bar pilihan; tanpa galat JS); `index.html` hasil build dipastikan memuat blok baru. Belum diuji dengan data kontrak asli. "Aksi massal" di menu Proses Massal belum diubah.
+
+## 4o4. Upgrade UX Tahap 4 (v92): form Absensi dan Dokumen
+Berkas: `src/modul/absensi.html` (blok `<script id="v92-form">` di akhir) dan `src/modul/dokumen.html` (blok `<script id="v92-dok">` di akhir). Kode lama tidak diubah; keduanya hanya menambah perilaku. Catatan teknis: di `dokumen.html`, `closeM` adalah `const` (tidak bisa ditimpa), jadi penjagaan dipasang lewat listener klik; `svOut` adalah function biasa.
+- **Absensi** (dialog `#dg`/`#fm`): kolom salah ditandai merah dengan pesan langsung di bawahnya saat pindah kolom (Karyawan harus dipilih dari daftar, Menit terlambat minimal 1, Nomor karyawan tidak boleh ganda, kolom wajib). `novalidate` dipasang di `#fm` supaya gelembung bawaan browser tidak menimpa. Simpan ditahan bila masih ada galat dan kursor pindah ke kolom pertama yang salah. Tombol Simpan/Batal menempel di dasar dialog (sticky) dengan petunjuk "Ctrl+Enter = Simpan". Dialog dipusatkan (`margin:auto`). Logika simpan (`submitForm`: cek ganda No Clock, Simpan & tambah lagi, dll.) tidak berubah.
+- **Dokumen**: validasi per kolom Surat Keluar sudah ada sejak lama (`.er`, `data-e`), jadi tidak diubah. Ditambah **Ctrl+S** = Simpan Draft saat form surat terbuka, dan konfirmasi "Perubahan surat belum disimpan. Tutup tanpa menyimpan?" bila tombol Tutup ditekan setelah ada isian yang diubah (tanda `data-dirty` di `#ff`; tidak aktif bila tidak ada perubahan).
+- Diuji di Chromium headless dengan data contoh (galat, ganda, Ctrl+Enter, penahan tutup; tanpa galat JS). Belum diuji dengan data asli. Form Surat Masuk/Memo/Arsip dan penjagaan tombol Esc/klik latar belum ditangani.
+
+## 4o5. Upgrade UX Tahap 5 (v93): Slip Gaji (PPh 21 sengaja tidak diubah)
+Berkas: `src/shell/ux93js.js` (baru, `{{INC:ux93js}}`) dan blok `<style id="ux93">` di `index.template.html`. Skrip ini membungkus `slViewImp` (function biasa); `slipgaji.js` tidak diubah.
+- **Import Data Gaji**: indikator 3 langkah di atas (1 Pilih file Excel, 2 Periksa data, 3 Simpan). Langkah aktif mengikuti `SL.imp` (kosong = langkah 1, ada hasil baca = langkah 2).
+- **Unduh massal** (tombol `mPdf`): muncul konfirmasi berisi jumlah slip, karyawan, bulan, total gaji bersih, dan bentuk hasil (1 PDF atau ZIP per karyawan). Memakai `opaConfirm`; bila dibatalkan, tidak ada yang diunduh. Unduh 1 slip dan Cetak tidak berubah.
+- **Daftar karyawan**: panah atas/bawah memilih karyawan berikutnya/sebelumnya, pratinjau ikut berganti.
+- **PPh 21**: modul sudah punya "Panduan mulai cepat" (5 langkah) dan ringkasan/konfirmasi di `gen()` sebelum membuat BP21, jadi tidak ditambah apa pun agar tidak mengganggu alur pajak.
+- Diuji di Chromium headless dengan 2 bulan data contoh (indikator, panah, dialog konfirmasi; tanpa galat JS). Belum diuji sampai file PDF/ZIP terunduh (butuh library dari internet) dan belum dengan data gaji asli.
+
+## 4o6. Rekrutmen disederhanakan (v94): Input CV = langsung dipanggil interview
+Berkas: `src/modul/kontrak-rekrutmen.html` (blok `<style id="v94css">` + `<script id="v94-rekrut">` di paling akhir; kode lama TIDAK dihapus, hanya ditimpa) dan `src/shell/index.template.html` (sidebar, tile, `ivBack`, `onInterviewLetter`).
+- **Aturan pemilik**: setiap CV yang diinput = kandidat dipanggil interview. Tidak ada lagi tahap Application Form / CV Diterima. Status awal kandidat baru langsung `Menunggu Interview`.
+- **Input CV** (`vRcn`, `rcSave`): isian utama hanya Nama, No. HP, Posisi, Outlet. Sisanya (email, domisili, pendidikan, sumber, tanggal CV, alamat, pengalaman, keahlian, catatan) ada di lipatan "Data tambahan (opsional)" yang otomatis terbuka bila Baca CV Otomatis mengisinya. Id kolom `rc_*` tidak berubah. Dua tombol: **Simpan & Panggil Interview** (simpan lalu langsung membuka form surat panggilan di DMS via `rcCall`) dan **Simpan**. Upload application form dihapus dari halaman ini. Duplikat: satu konfirmasi `opaConfirm` tanpa alasan wajib (sebelumnya modal + alasan).
+- **Kandidat** (`vRck`, `rcTb`): tabel baru dengan kolom Interview (jadwal terakhir) dan **status yang diubah langsung lewat dropdown di baris** (`rc94St`), tanpa modal dan tanpa catatan wajib; perubahan tetap tercatat di riwayat kandidat. Pilihan status: Menunggu Interview, Diterima, Tidak Diterima, Kandidat Mengundurkan Diri, Proses Ditunda (status lama dari data lama tetap tampil bila ada). Tombol utama per baris: **Panggil Interview** (belum ada surat) atau **WhatsApp** (surat sudah ada, `rc94Wa` membuka wa.me dengan teks undangan dari `rcIvWa`), plus Detail.
+- **Detail** (`rcOpen`): ringkas (data terisi saja, kartu Surat Panggilan, Riwayat dilipat). Panel "Pesan untuk Kandidat" (permintaan application form), kotak Application Form, Ubah Status, dan Jadwalkan Interview dihapus dari modal ini. Bila data lama punya application form terisi, tombol "Application Form" tetap muncul. Hapus kandidat = satu konfirmasi tanpa alasan (tetap soft-delete, bisa dipulihkan lewat filter Dihapus).
+- **Shell**: sidebar Rekrutmen kini 4 menu (Input CV, Kandidat, Jadwal Interview, Hasil Seleksi). Menu Dashboard Rekrutmen, Application Form, dan Pengaturan Rekrutmen disembunyikan dari sidebar (halaman `rcd`, `rcf`, `rct` dan fungsinya masih ada, hanya tidak ditautkan). Tile Rekrutmen di Menu Utama membuka `rck`. Setelah surat panggilan disimpan di DMS atau tombol "← Kartu Kendali" ditekan, aplikasi kembali ke daftar Kandidat tanpa membuka modal detail otomatis (`onInterviewLetter` memberi toast).
+- Tombol "Salin" kecil per kolom di Input CV (dari patch v8, class `rc-copy-btn`) disembunyikan lewat CSS agar form rapi.
+- Diuji di Chromium headless (modul berdiri sendiri dengan induk tiruan, dan `index.html` hasil build): validasi, simpan, Simpan & Panggil (memanggil `callInterview` dengan data kandidat), duplikat, ubah status inline, WhatsApp dari surat, detail, hapus; tanpa galat JS. **Belum diuji** dengan data kandidat asli, dengan alur DMS sungguhan end-to-end di browser Anda, dan Baca CV Otomatis (butuh internet).
+- Data lama tidak diubah: kandidat berstatus CV Diterima / Application Form Dikirim / Diterima tetap utuh; ubah lewat dropdown status bila perlu.
+
+## 4o7. Kerangka utama baru (v95): sidebar, header, Menu Utama
+Berkas: `src/shell/index.template.html` (blok `<style id="sh95">` PALING AKHIR; `home()`, `build()`, `NGO`), `src/shell/ui78js.js` (ditulis ulang, kecil), `src/shell/opa-cloud.js` (`ensureUserBar` + nama akun). Tidak ada perubahan data, SQL, atau modul. Blok CSS lama `hm78` dihapus; blok lain (ui75, sb80, sb84, opaui, dst.) dibiarkan dan ditimpa oleh `sh95`.
+- **Sidebar permanen**, juga di Menu Utama (dulu disembunyikan di Menu Utama). Atas ke bawah: merek, "Modul" (switcher 3x2 berlabel: Absensi, Rekrutmen, Kontrak, Dokumen, PPh 21, Slip Gaji, titik kuning = ada yang perlu perhatian), "Menu Utama" dan "Ringkasan Suite" (item tetap, `data-m=-2` dan `-1`), lalu menu modul aktif **paling atas** (fungsi `NGO()` mengurutkan: modul aktif, lalu Karyawan, Laporan, Pengaturan, Lainnya). Item aktif: latar lembut + garis aksen kiri berwarna modul. Footer berupa kartu akun (avatar, nama, status sinkron) + tombol ⋯ + Kunci. Sidebar ciut (`body.sbc`) tetap ada.
+- **Header**: breadcrumb (titik warna modul, Modul > Halaman), pencarian lebar (Ctrl K), ikon simpan/bantuan/pengingat/tema seragam 36 px. Tombol `#hmb` disembunyikan (digantikan item Menu Utama di sidebar; ID tetap ada).
+- **Menu Utama** (`home()`): sapaan + tanggal/jam + status ("N hal perlu perhatian") + chip perhatian yang bisa diklik (maks 3 + "+N lainnya"); baris **Pintasan** (Buat kontrak, Input CV, Catat No Clock, Surat keluar, Import gaji, Proses komisi, Cari data); 6 kartu modul (ikon, deskripsi, angka metrik yang bisa diklik, info status, nomor pintasan 1-6); baris **Alat** (Ringkasan Suite, Daily Activity, Tanya AI, Catatan & Pengingat, Cadangkan, Pulihkan, Kunci). Kelas baru berawalan `hx-`; atribut klik tetap `data-ap` (kartu), `data-g="modul|menu"` (metrik, chip, pintasan), `data-h` (alat). Muat tanpa scroll di 1366x650, 1366x768, 1280x720, 1440x900, 1920x1080 (aturan `@media(max-height)` memadatkan tampilan di layar pendek).
+- Perbaikan sampingan: bayangan "u89off" (banner offline) tidak lagi bocor di tepi atas; sidebar di HP kembali menjadi laci (sebelumnya `position:relative` dari sb84 menyisakan ruang kosong 280 px di kiri).
+- Diuji di Chromium headless (data kosong dan data contoh yang disuntikkan, terang/gelap, 390/1366/1920 px): klik kartu/metrik/pintasan/alat/sidebar, tombol `h` dan `1-6`, Enter pada kartu, sidebar ciut, pencarian; tanpa galat JS. **Belum dilihat** dengan login Supabase asli dan data kontrak/surat sungguhan.
+
+## 4o8. Foto profil + aksen tipis (v96)
+Berkas: `src/shell/ui75js.js` (blok foto profil, menggantikan "gambar profil/logo" v77), `src/shell/index.template.html` (blok `<style id="ui96">` setelah `sh95`; teks `APPS.d`, `INF`, ringkasan `home()`), `src/shell/slipgaji.js` (`slInf`).
+- **Foto profil saja**: foto hanya tampil di avatar sidebar (`#supaAv`) dan avatar Menu Utama (`.hm .pr`). Logo merek, layar login/kunci, dan ikon tab kembali ke bawaan (dulu ikut berganti). Kunci `localStorage` `opa-foto` (per perangkat, tidak disinkron); gambar lama `opa_logo` otomatis dipakai sebagai foto sampai diganti/dihapus.
+- Dialog **Profil** (klik avatar atau menu ⋯ > Profil saya): foto (pilih/hapus, dipotong persegi 256 px), Nama, Jabatan, Simpan. Menggantikan dialog `ask('Profil')`.
+- **Aksen tipis** (hanya CSS): garis atas bilah atas mengikuti warna modul, garis kiri kartu sapaan, garis atas kartu modul, tanda kecil di judul grup, cincin tipis di foto.
+- **Teks diringkas**: deskripsi kartu modul, info status kartu, ringkasan sapaan (status cadangan dipindah dari sini; tetap ada di menu ⋯ dan popup pengingat), `slInf`. Angka pintasan 1-6 tetap berfungsi, hanya labelnya disembunyikan.
+- Belum diuji dengan login Supabase asli.
+
+## 4o9. Modul Kontrak, Absensi, Dokumen dirapikan (v96)
+Teks bantuan panjang dipendekkan (`absensi.html`, `kontrak-rekrutmen.html`, `dokumen.html`; isi surat tidak diubah). `UI81` menambah garis atas tipis kartu, garis bawah judul tabel, subjudul halaman satu baris, kotak bantuan ber-garis kiri. Belum diuji dengan data asli.
+
+## 4o10. PPh 21, Slip Gaji, Rekrutmen dirapikan (v96)
+Teks bantuan dipendekkan di `pph21.html`, `slipgaji.js`, `kontrak-rekrutmen.html` (bagian kandidat); garis atas tipis di kartu PPh 21 (`UI82P`) dan Slip Gaji (`m81`). Logika pajak dan perhitungan tidak diubah. Belum diuji dengan data asli.
+
+## 4o11. Desain 2026 (v96b)
+Blok `<style id="ux26">` (setelah `ui96`) + 1 baris di `UI81`. Hanya CSS: latar netral hangat, bilah atas kaca, kartu radius 20, tombol pil tonal, tipografi `Segoe UI Variable`, info status "aman" di kartu modul disembunyikan (angka tetap tampil), baris Alat tanpa kotak, tabel modul tanpa latar judul. Belum dilihat di browser.
+
+## 4o12. Pemeriksaan bug (v96)
+- Sintaks semua skrip (kerangka + 4 modul) lolos `node --check`; tidak ada ID ganda di kerangka (`suite-embed` ganda berada di iframe berbeda, aman).
+- Perbaikan: timer <= 1 dtk (poll, fold, enrich, bindFrames, dll.) kini dilewati saat tab tersembunyi (pembungkus `setInterval` di `<head>`); timer `boot` popup pengingat berhenti setelah popup tampil; judul tab menunjukkan v96.
+- Temuan belum diubah (butuh keputusan pemilik): PIN bawaan DMS `2468` tertulis di kode (`dokumen.html`, `MD.pin`); `setPin` didefinisikan dua kali di kerangka (yang kedua dipakai); tabel TER bulanan belum diverifikasi; tidak ada kunci otomatis saat diam. Belum bisa diuji di browser (tanpa Supabase asli).
+
+## 4o13. Ukuran logo/TTD di PDF Dokumen (v96)
+Berkas: `src/modul/dokumen.html` (alur PDF html2pdf, sekitar `pdf-export-host`). Penyebab: sebelum render, semua `<img>` diberi `height:auto` inline, yang menimpa aturan CSS seperti `.kop img{height:20mm}` dan `.ttd img{height:24mm}` (tanpa `!important`), sehingga logo/TTD tampil sebesar ukuran aslinya. Kini `height:auto` dihapus, dan setelah aset dimuat ukuran tiap gambar dikunci ke px sesuai tampilan di kertas 210 mm. PDF Kontrak (pdf-lib, ukuran dari `getBoundingClientRect`) dan Slip Gaji (logo diskalakan ke kotak 48 pt, proporsi tetap) ditinjau dan tidak diubah. Belum diuji dengan render PDF nyata.
+
+## 4o14. Kutipan Menu Utama (v96)
+Berkas: `src/shell/quotes96.js` (data, format `"K|teks|sumber"`; K=kerja, T=tabung, H=hidup), `src/shell/q96js.js` (logika), blok CSS `.hx-qt` di `ux26`. Kutipan baru tampil tiap Menu Utama dibuka (membungkus `show(-2)`), urutan acak tanpa ulang (state di `localStorage` `opa-q-ord`, per perangkat); tombol ↻ untuk ganti manual. Disembunyikan di layar pendek (< 620 px tinggi) supaya Menu Utama tetap muat. Kutipan kitab suci berupa makna/parafrasa dengan rujukan, bukan terjemahan resmi. Menambah kutipan cukup menambah baris di `quotes96.js`.
+
+## 4o15. Pola latar batik (v96c): DIHAPUS di v97
+Blok `pt96`, pilihan "Pola latar" di dialog Profil, dan kunci `opa-pola` sudah dibuang. Jangan menambah motif/pola dekoratif lagi (permintaan pemilik: tampilan bersih profesional).
+
+## 4o16. Tampilan bersih + teks ringkas dengan panel detail (v97)
+Berkas: `src/shell/ui97js.js` (baru, `{{INC:ui97js}}`), blok `<style id="cl97">` paling akhir di `index.template.html`, konstanta `CL97` dan `INF97` (disuntik ke tiap iframe modul lewat `load(i)`), `ui75js.js` (picker pola dihapus).
+- **Bersih**: tidak ada batik/titik/pola; garis aksen tipis (bilah atas, kartu sapaan, kartu modul, judul kelompok) dan gradasi dekoratif (login, Ringkasan Suite, judul, tombol, avatar, kartu modul Kontrak/Absensi/Dokumen/PPh 21) dinetralkan lewat `cl97` / `CL97`. Warna identitas tiap modul (ikon, tab aktif) dan kop surat merah-emas TIDAK diubah.
+- **Teks ringkas**: `window.OPAInfo` (di `ui97js.js`) memantau halaman kerangka dan setiap iframe modul (`parent.OPAInfo.attach(document)`). Teks keterangan/bantuan >= 62 karakter otomatis tampil satu klausa pendek + ikon i; klik teks atau ikon membuka **panel samping kanan** berisi teks lengkap (Esc / klik luar / x menutup). Daftar bantuan (`ol/ul`) jadi satu baris "Judul (+N catatan)".
+- **Cara menentukan teks keterangan**: (1) daftar putih selektor `KNOWN` (mis. `.v24n .hint .sub .sb .form-subtitle small`), atau (2) teks kecil (<= 13,6 px, tidak tebal) berwarna redup. Tidak menyentuh tabel, isian, kertas surat (`.paper`), pratinjau, hasil PDF, atau elemen berisi tombol/tautan. Halaman data pengguna di kerangka (Catatan, Daily, Tanya AI, Slip Gaji, Dashboard, Menu Utama) hanya memakai daftar putih. Sebelum cetak teks dikembalikan penuh (`beforeprint`).
+- Menambah pengecualian: tambah selektor ke `SKIP`; menambah teks yang pasti keterangan: tambah ke `KNOWN` (di `ui97js.js`). Logika data tidak diubah.
+
+## 4o17. Menu Utama & sidebar minimal (v97b)
+`home()` di `index.template.html`: baris Pintasan dihapus; avatar hero dibuang; chip perhatian = ikon modul + angka; deskripsi kartu modul dihapus; baris Alat ikon saja (judul = tooltip). Blok CSS akhir `cl97` (bagian v97b): kutipan, info status kartu, label "Modul", subjudul merek, teks sync/nama di dasar sidebar disembunyikan; switcher modul satu baris ikon; pil simpan atas jadi titik. Pintasan angka 1-6 dan `data-g` metrik tetap berfungsi.
+
+## 4p. Rencana tahap berikutnya (usulan, per langkah)
+2. (selesai v90) Pencarian Ctrl+K lebih pintar. Sisa: menjangkau Berkas Online.
+3. (selesai v91, Daftar Kontrak) Sisa: Proses Massal dan layar Rekrutmen/Kandidat.
+4. (selesai v92) Form Absensi + Dokumen. Sisa: Surat Masuk/Memo/Arsip, tombol Esc.
+5. (selesai v93) Slip Gaji: langkah import, konfirmasi unduh massal. PPh 21 sudah punya panduan langkah.
+6. Pengecekan laptop 14 inci, mode gelap, dan akses keyboard di semua modul.
 
 ## 5. Aturan produk dari pemilik (jangan dilanggar)
 - UI bahasa Indonesia. Pengguna utama: laptop 14 inci (prioritas), kadang monitor 27 inci. Menu Utama harus muat tanpa scroll.

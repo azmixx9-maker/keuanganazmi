@@ -179,5 +179,5 @@ function boot(){if(shown)return;tries++;
   if(typeof ready==='undefined'||!ready.every(Boolean))return;
   var lk=document.querySelectorAll('.lk'),i;for(i=0;i<lk.length;i++){if(getComputedStyle(lk[i]).display!=='none')return}
   shown=true;setTimeout(function(){popup(false);badge()},900)}
-setInterval(boot,800);setInterval(badge,30000);setTimeout(badge,2500);
+var bt83=setInterval(function(){boot();if(shown)clearInterval(bt83)},800);setInterval(badge,30000);setTimeout(badge,2500);
 })();

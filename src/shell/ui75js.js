@@ -26,33 +26,35 @@ window.toast=function(m,act,type){
 (function(){var p=document.querySelector('#sov .pn');if(!p||p.querySelector('.kbh'))return;
 var d=document.createElement('div');d.className='kbh';d.innerHTML='<span><kbd>↑</kbd><kbd>↓</kbd>pilih</span><span><kbd>Enter</kbd>buka</span><span><kbd>Esc</kbd>tutup</span><span><kbd>/</kbd>cari di halaman</span>';p.appendChild(d)})();
 
-/* v77: gambar profil/logo aplikasi (bisa diganti pengguna; disimpan di perangkat) */
+/* v96: foto profil (hanya avatar; disimpan di perangkat ini) */
 (function(){
-var KEY='opa_logo',SEL='.hm .mark,.brand .mark,#supaAv,.hm .pr,#supaLogin .lg-side .mark,.lk .card .mark';
-function get(){try{return localStorage.getItem(KEY)||''}catch(e){return''}}
-function put(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch(e){return false}return true}
+var KEY='opa-foto',OLD='opa_logo',SEL='#supaAv,.hm .pr';
+function get(){try{return localStorage.getItem(KEY)||localStorage.getItem(OLD)||''}catch(e){return''}}
+function put(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY);localStorage.removeItem(OLD)}catch(e){return false}return true}
+function ini(){try{return typeof window.ini==='function'?window.ini(USER.nama):'HR'}catch(e){return'HR'}}
 function apply(){var v=get(),r=document.documentElement;
- if(v){r.style.setProperty('--opa-logo','url("'+v+'")');r.classList.add('has-logo')}else{r.style.removeProperty('--opa-logo');r.classList.remove('has-logo')}
- var ic=document.querySelector('link[rel~=icon]');if(v){if(!ic){ic=document.createElement('link');ic.rel='icon';document.head.appendChild(ic)}ic.href=v}
- document.querySelectorAll(SEL).forEach(function(e){if(e.dataset.lgz)return;e.dataset.lgz='1';e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('title','Ganti gambar profil');e.setAttribute('aria-label','Ganti gambar profil')})}
+ if(v){r.style.setProperty('--foto','url("'+v+'")');r.classList.add('has-foto')}else{r.style.removeProperty('--foto');r.classList.remove('has-foto')}
+ document.querySelectorAll(SEL).forEach(function(e){if(e.dataset.fz)return;e.dataset.fz='1';e.setAttribute('role','button');e.setAttribute('tabindex','0');e.setAttribute('title','Foto profil');e.setAttribute('aria-label','Foto profil')})}
 var q=0;new MutationObserver(function(){cancelAnimationFrame(q);q=requestAnimationFrame(apply)}).observe(document.body,{childList:true,subtree:true});apply();
 function crop(file,cb){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=256;
  c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,256,256);cb(c.toDataURL('image/webp',.9)||c.toDataURL('image/png'))};im.onerror=function(){cb('')};im.src=fr.result};fr.onerror=function(){cb('')};fr.readAsDataURL(file)}
 function dlg(){var o=document.getElementById('lgm');if(o)o.remove();
- o=document.createElement('div');o.id='lgm';o.className='opf';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Gambar profil');
- o.innerHTML='<div class="opf-pn lgm-pn"><div class="opf-hd"><b>Gambar profil</b><button class="btn s" id="lgX">Tutup</button></div><div class="lgm-bd"><div class="lgm-pv" id="lgPv">OPA</div><p>Gambar dipotong persegi dan tampil bulat di logo, avatar, dan ikon tab. Disimpan di perangkat ini.</p><div class="lgm-ac"><label class="btn p" for="lgF" tabindex="0">Pilih gambar</label><input type="file" id="lgF" accept="image/*" hidden><button class="btn s d" id="lgD">Hapus gambar</button></div><div class="lgm-er" id="lgE"></div></div></div>';
- document.body.appendChild(o);var pv=o.querySelector('#lgPv'),er=o.querySelector('#lgE');
- function show(){var v=get();pv.style.backgroundImage=v?'url("'+v+'")':'';pv.textContent=v?'':'OPA';o.querySelector('#lgD').disabled=!v}show();
+ o=document.createElement('div');o.id='lgm';o.className='opf';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Profil');
+ o.innerHTML='<div class="opf-pn lgm-pn"><div class="opf-hd"><b>Profil</b><button class="btn s" id="lgX">Tutup</button></div><div class="lgm-bd"><div class="lgm-pv" id="lgPv"></div><div class="lgm-ac"><label class="btn p" for="lgF" tabindex="0">Pilih foto</label><input type="file" id="lgF" accept="image/*" hidden><button class="btn" id="lgD">Hapus</button></div><div class="lgm-er" id="lgE"></div><label class="lgm-f">Nama<input id="lgN" maxlength="60" autocomplete="off"></label><label class="lgm-f">Jabatan<input id="lgR" maxlength="80" autocomplete="off"></label><button class="btn p lgm-sv" id="lgS">Simpan</button></div></div>';
+ document.body.appendChild(o);var pv=o.querySelector('#lgPv'),er=o.querySelector('#lgE'),N=o.querySelector('#lgN'),R=o.querySelector('#lgR');
+ try{N.value=USER.nama||'';R.value=USER.peran||''}catch(e){}
+ function show(){var v=get();pv.style.backgroundImage=v?'url("'+v+'")':'';pv.textContent=v?'':ini();o.querySelector('#lgD').disabled=!v}show();
  var close=function(){o.remove()};o.querySelector('#lgX').onclick=close;o.addEventListener('mousedown',function(e){if(e.target===o)close()});
- o.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();close()}});
+ o.addEventListener('keydown',function(e){if(e.key==='Escape'){e.stopPropagation();close()}else if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();o.querySelector('#lgS').click()}});
  o.querySelector('#lgF').onchange=function(e){var f=e.target.files[0];if(!f)return;er.textContent='';
-  if(!/^image\//.test(f.type)){er.textContent='Berkas harus berupa gambar.';return}
-  crop(f,function(d){if(!d){er.textContent='Gambar tidak bisa dibaca.';return}if(!put(d)){er.textContent='Penyimpanan perangkat penuh.';return}apply();show();window.toast&&window.toast('Gambar profil disimpan')})};
- o.querySelector('#lgD').onclick=function(){put('');apply();show();window.toast&&window.toast('Gambar profil dihapus')};
+  if(!/^image\//.test(f.type)){er.textContent='Pilih file gambar.';return}
+  crop(f,function(d){if(!d){er.textContent='Gambar tidak terbaca.';return}if(!put(d)){er.textContent='Penyimpanan penuh.';return}apply();show();window.toast&&window.toast('Foto disimpan')})};
+ o.querySelector('#lgD').onclick=function(){put('');apply();show();window.toast&&window.toast('Foto dihapus')};
+ o.querySelector('#lgS').onclick=function(){try{USER.nama=N.value.trim()||'HR Admin';USER.peran=R.value.trim();localStorage.setItem('opa-suite-user',USER.nama);localStorage.setItem('opa-suite-role',USER.peran);hsig='';dsig='';poll()}catch(e){}close();window.toast&&window.toast('Profil disimpan')};
  o.querySelector('label[for=lgF]').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();o.querySelector('#lgF').click()}});
  o.querySelector('label[for=lgF]').focus()}
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest(SEL)&&!e.target.closest('#lgm')){e.preventDefault();dlg()}},true);
 document.addEventListener('keydown',function(e){if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches(SEL)){e.preventDefault();dlg()}});
-window.OPALogo={open:dlg,get:get};
+var pf=document.getElementById('prf');if(pf)pf.onclick=function(){dlg()};
+window.OPAFoto={open:dlg,get:get};
 })();
-

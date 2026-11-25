@@ -425,32 +425,73 @@ function setupRealtime(){
   }catch(e){log('Realtime err '+errMsg(e))}
 }
 
-/* ---------- panel Berkas Online ---------- */
+/* ---------- panel Berkas Online (v88: satu kali muat, cari langsung di semua berkas, nama asli lampiran, tombol Lihat) ---------- */
+/* Lampiran disimpan di cloud dengan nama internal (kunci). Nama asli dan keterangannya dicari dari data aplikasi. */
+function fileLabels(){
+  const m={};
+  try{const D=ev(2,'DB');if(D){
+    const put=(k,n,sb)=>{if(k)m['opa_hr_dms::'+k]={n:n||'',s:sb||''}};
+    (D.arc||[]).forEach(x=>put(x.fid,x.name||x.title,'Arsip · '+(x.cat||'Dokumen')+(x.title?' · '+x.title:'')));
+    (D.in||[]).forEach(x=>{if(x.file)put(x.file.fid,x.file.name,'Surat Masuk · '+(x.reg||x.no||'')+(x.from?' · '+x.from:''))});
+    (D.memo||[]).forEach(x=>{if(x.file)put(x.file.fid,x.file.name,'Memo · '+(x.no||'')+(x.perihal?' · '+x.perihal:''))});
+    (D.man||[]).forEach(x=>{if(x.file)put('man_'+x.id,(typeof x.file==='object'&&x.file.name)||('Arsip '+(x.no||'')+'.pdf'),'Arsip surat keluar · '+(x.no||''))})}}catch(e){}
+  try{const K=ev(0,`(()=>{const o={};(S.con||[]).forEach(c=>{try{const e=(c.snapshot&&c.snapshot.employee)||EMP(c.eid)||{};o[c.id]={n:fname(c)+(c.file&&c.file.ext?'.'+c.file.ext:''),s:'Kontrak · '+(e.name||'')+(e.out?' · '+e.out:'')}}catch(x){}});(S.cand||[]).forEach(c=>{o['rc_cv_'+c.id]={n:'CV '+(c.name||''),s:'Rekrutmen · CV kandidat'};o['rc_af_'+c.id]={n:'Formulir '+(c.name||''),s:'Rekrutmen · formulir kandidat'}});return o})()`);
+    if(K)for(const k in K)m['opa_cd_files::'+k]={n:K[k].n,s:K[k].s}}catch(e){}
+  return m
+}
+function fileType(x,nm){const e=String(nm||'').split('.').pop().toLowerCase(),t=String(x.mime_type||'').toLowerCase();
+  if(e==='pdf'||t==='application/pdf')return'pdf';
+  if(['xlsx','xls','csv'].includes(e)||/spreadsheet|ms-excel|csv/.test(t))return'xls';
+  if(['docx','doc'].includes(e)||/word/.test(t))return'doc';
+  if(['jpg','jpeg','png','webp','gif'].includes(e)||/^image\//.test(t))return'img';
+  return'lain'}
 async function openFiles(){
   let ov=$('#opaFiles');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='opaFiles';
   ov.className='opf';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Berkas Online');
-  ov.innerHTML='<div class="opf-pn"><div class="opf-hd"><b>Berkas Online (Supabase)</b><select id="ofF" aria-label="Filter berkas"><option value="generated">Hasil generate</option><option value="att">Lampiran arsip</option><option value="all">Semua</option><option value="trash">Sampah (terhapus)</option></select><input id="ofQ" placeholder="Cari nama..." aria-label="Cari berkas"><button class="btn s" id="ofX">Tutup</button></div><div id="ofL" class="opf-bd" aria-live="polite"><div class="opf-st"><i class="opf-sp"></i>Memuat berkas...</div></div></div>';
+  ov.innerHTML='<div class="opf-pn"><div class="opf-hd"><b>Berkas Online</b><select id="ofF" aria-label="Kelompok berkas"><option value="all">Semua berkas</option><option value="generated">Hasil generate</option><option value="att">Lampiran arsip</option><option value="trash">Sampah (terhapus)</option></select><select id="ofT" aria-label="Jenis berkas"><option value="all">Semua jenis</option><option value="pdf">PDF</option><option value="xls">Excel / CSV</option><option value="doc">Word</option><option value="img">Gambar</option><option value="lain">Lainnya</option></select><input id="ofQ" type="search" placeholder="Cari nama atau nomor..." aria-label="Cari berkas" autocomplete="off"><span class="opf-ct" id="ofC"></span><button class="btn s" id="ofX">Tutup</button></div><div id="ofL" class="opf-bd" aria-live="polite"><div class="opf-st"><i class="opf-sp"></i>Memuat berkas...</div></div></div>';
   document.body.appendChild(ov);
-  const close=()=>ov.remove();ov.querySelector('#ofX').onclick=close;ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
+  const onKey=e=>{if(!ov.isConnected){document.removeEventListener('keydown',onKey,true);return}if(e.key==='Escape'){e.stopPropagation();close()}};
+  const close=()=>{document.removeEventListener('keydown',onKey,true);ov.remove()};ov.querySelector('#ofX').onclick=close;ov.addEventListener('mousedown',e=>{if(e.target===ov)close()});
+  document.addEventListener('keydown',onKey,true);
   const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
   const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const Q=ov.querySelector('#ofQ'),L=ov.querySelector('#ofL'),CT=ov.querySelector('#ofC');
+  let ALL=[],LB={},view=[],LIM=150;
   async function load(){
-    ov.querySelector('#ofL').innerHTML='<div class="opf-st"><i class="opf-sp"></i>Memuat berkas...</div>';
-    const f=ov.querySelector('#ofF').value,q=ov.querySelector('#ofQ').value.trim().toLowerCase(),L=ov.querySelector('#ofL');
-    let qq=supa.from('app_files').select('file_key,store,original_name,mime_type,size_bytes,storage_path,source,updated_at,deleted_at');
-    qq=(f==='trash'?qq.not('deleted_at','is',null):qq.is('deleted_at',null)).order('updated_at',{ascending:false}).limit(300);
-    if(f==='generated')qq=qq.eq('store','generated');else if(f==='att')qq=qq.in('store',FILE_DBS);
-    const r=await qq;if(r.error){L.innerHTML='<div class="opf-st er"></div>';L.firstChild.textContent='Gagal memuat: '+errMsg(r.error);return}
-    const rows=r.data.filter(x=>!q||String(x.original_name).toLowerCase().includes(q));
-    L.innerHTML=rows.length?rows.map((x,i)=>'<div class="opf-row"><div class="opf-nm"><b>'+esc(x.original_name)+'</b><small>'+esc(x.source||x.store)+' · '+kb(x.size_bytes||0)+' · '+new Date(x.updated_at).toLocaleString('id-ID')+'</small></div><button class="btn s" data-i="'+i+'" data-a="dl">Unduh</button>'+(f==='trash'?'<button class="btn s" data-i="'+i+'" data-a="rs">Pulihkan</button><button class="btn s d" data-i="'+i+'" data-a="pm">Hapus permanen</button>':(x.store==='generated'?'<button class="btn s d" data-i="'+i+'" data-a="rm">Hapus</button>':''))+'</div>').join(''):'<div class="opf-st">'+(f==='trash'?'Sampah kosong. Berkas yang dihapus muncul di sini dan bisa dipulihkan.':'Belum ada berkas di kategori ini.')+'</div>';
-    L.onclick=async e=>{const b=e.target.closest('button');if(!b)return;const x=rows[+b.dataset.i];
-      if(b.dataset.a==='dl'){const s=await supa.storage.from(BUCKET).createSignedUrl(x.storage_path,120,{download:x.original_name});if(s.error)return say('Gagal: '+errMsg(s.error));window.open(s.data.signedUrl,'_blank')}
-      else if(b.dataset.a==='rs'){const u=await supa.from('app_files').update({deleted_at:null}).eq('file_key',x.file_key);if(u.error)return say('Gagal: '+errMsg(u.error));say('Berkas dipulihkan');syncFiles(setStatus).catch(()=>{});load()}
-      else if(b.dataset.a==='pm'){if(!confirm('Hapus permanen '+x.original_name+'? Tidak bisa dibatalkan.'))return;const d1=await supa.storage.from(BUCKET).remove([x.storage_path]);if(d1.error)return say('Gagal: '+errMsg(d1.error));const d2=await supa.from('app_files').delete().eq('file_key',x.file_key);if(d2.error)return say('Gagal: '+errMsg(d2.error));load()}
-      else if(b.dataset.a==='rm'){if(!confirm('Hapus '+x.original_name+' dari cloud?'))return;const u=await supa.from('app_files').update({deleted_at:new Date().toISOString()}).eq('file_key',x.file_key);if(u.error)return say('Gagal: '+errMsg(u.error));load()}}
+    L.innerHTML='<div class="opf-st"><i class="opf-sp"></i>Memuat berkas...</div>';CT.textContent='';
+    const f=ov.querySelector('#ofF').value;
+    try{ALL=await fetchAll('app_files','file_key,store,original_name,mime_type,size_bytes,storage_path,source,updated_at,deleted_at',q=>{
+      q=f==='trash'?q.not('deleted_at','is',null):q.is('deleted_at',null);
+      if(f==='generated')q=q.eq('store','generated');else if(f==='att')q=q.in('store',FILE_DBS);
+      return q.order('updated_at',{ascending:false}).order('file_key')})}
+    catch(e){L.innerHTML='<div class="opf-st er"></div>';L.firstChild.textContent='Gagal memuat: '+errMsg(e);return}
+    LB=fileLabels();LIM=150;draw()
   }
-  ov.querySelector('#ofF').onchange=load;ov.querySelector('#ofQ').oninput=()=>{clearTimeout(ov._t);ov._t=setTimeout(load,250)};load()
+  function draw(){
+    const f=ov.querySelector('#ofF').value,tp=ov.querySelector('#ofT').value,T=Q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    view=ALL.map(x=>{const lb=LB[x.file_key],nm=(lb&&lb.n)||x.original_name,sb=(lb&&lb.s)||x.source||x.store;return{x,nm,sb,t:fileType(x,nm)}})
+      .filter(r=>(tp==='all'||r.t===tp)&&T.every(w=>(r.nm+' '+r.sb+' '+r.x.original_name).toLowerCase().includes(w)));
+    CT.textContent=(T.length||tp!=='all')?view.length+' dari '+ALL.length+' berkas':ALL.length+' berkas';
+    if(!view.length){L.innerHTML='<div class="opf-st">'+(T.length||tp!=='all'?'Tidak ada berkas yang cocok.':(f==='trash'?'Sampah kosong. Berkas yang dihapus muncul di sini dan bisa dipulihkan.':'Belum ada berkas di kategori ini.'))+'</div>';return}
+    L.innerHTML=view.slice(0,LIM).map((r,i)=>{const x=r.x;
+      return'<div class="opf-row"><div class="opf-nm"><b>'+esc(r.nm)+'</b><small>'+esc(r.sb)+' · '+kb(x.size_bytes||0)+' · '+new Date(x.updated_at).toLocaleString('id-ID')+'</small></div>'
+        +(r.t==='pdf'||r.t==='img'?'<button class="btn s" data-i="'+i+'" data-a="vw">Lihat</button>':'')
+        +'<button class="btn s" data-i="'+i+'" data-a="dl">Unduh</button>'
+        +(f==='trash'?'<button class="btn s" data-i="'+i+'" data-a="rs">Pulihkan</button><button class="btn s d" data-i="'+i+'" data-a="pm">Hapus permanen</button>':(x.store==='generated'?'<button class="btn s d" data-i="'+i+'" data-a="rm">Hapus</button>':''))+'</div>'}).join('')
+      +(view.length>LIM?'<div class="opf-st"><button class="btn s" data-a="more">Tampilkan 150 lagi ('+(view.length-LIM)+' tersisa)</button></div>':'')
+  }
+  L.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.a==='more'){LIM+=150;draw();return}
+    const r=view[+b.dataset.i];if(!r)return;const x=r.x;
+    if(b.dataset.a==='dl'){const s=await supa.storage.from(BUCKET).createSignedUrl(x.storage_path,120,{download:r.nm});if(s.error)return say('Gagal: '+errMsg(s.error));window.open(s.data.signedUrl,'_blank')}
+    else if(b.dataset.a==='vw'){const s=await supa.storage.from(BUCKET).createSignedUrl(x.storage_path,300);if(s.error)return say('Gagal: '+errMsg(s.error));window.open(s.data.signedUrl,'_blank')}
+    else if(b.dataset.a==='rs'){const u=await supa.from('app_files').update({deleted_at:null}).eq('file_key',x.file_key);if(u.error)return say('Gagal: '+errMsg(u.error));say('Berkas dipulihkan');syncFiles(setStatus).catch(()=>{});load()}
+    else if(b.dataset.a==='pm'){if(!confirm('Hapus permanen '+r.nm+'? Tidak bisa dibatalkan.'))return;const d1=await supa.storage.from(BUCKET).remove([x.storage_path]);if(d1.error)return say('Gagal: '+errMsg(d1.error));const d2=await supa.from('app_files').delete().eq('file_key',x.file_key);if(d2.error)return say('Gagal: '+errMsg(d2.error));load()}
+    else if(b.dataset.a==='rm'){if(!confirm('Hapus '+r.nm+' dari cloud?'))return;const u=await supa.from('app_files').update({deleted_at:new Date().toISOString()}).eq('file_key',x.file_key);if(u.error)return say('Gagal: '+errMsg(u.error));load()}}
+  ov.querySelector('#ofF').onchange=load;ov.querySelector('#ofT').onchange=()=>{LIM=150;draw()};
+  let tm=0;Q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{LIM=150;draw()},120)};
+  Q.focus();load()
 }
 
 /* ---------- retensi backup/ (maks. sekali per hari) ---------- */
@@ -526,7 +567,7 @@ function ensureUserBar(){
   if($('#supaUserBar'))return;
   const fb=document.querySelector('#fb'),dm=document.querySelector('#dmc');if(!fb||!dm)return;
   const bar=document.createElement('div');bar.id='supaUserBar';bar.className='sbu';
-  bar.innerHTML='<span class=\"uc-av\" id=\"supaAv\">HR</span><div id=\"supaSyncStatus\" class=\"uc-st\" data-s=\"idle\">Menunggu login...</div>';
+  bar.setAttribute('role','button');bar.tabIndex=0;bar.title='Akun dan data';bar.innerHTML='<span class=\"uc-av\" id=\"supaAv\">HR</span><div class=\"ucw\"><b id=\"supaUserNm\"></b><div id=\"supaSyncStatus\" class=\"uc-st\" data-s=\"idle\">Menunggu login...</div></div>';
   fb.insertBefore(bar,fb.firstChild);
   dm.innerHTML='<div class=\"dmh\"><b id=\"supaUserEmail\"></b><small id=\"supaUserRole\"></small></div><div class="dmg">Online</div><div class="uc-act"><button id="supaFilesBtn" title="Berkas Online" aria-label="Berkas Online"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Berkas</span></button><button id="supaPushBtn" title="Simpan semua ke cloud" aria-label="Simpan semua ke cloud"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V9m0 0-3 3m3-3 3 3"/><path d="M7 18a4.5 4.5 0 0 1-.4-9A6 6 0 0 1 18 10a4 4 0 0 1 0 8"/></svg><span>Simpan</span></button><button id="supaPullBtn" title="Tarik data dari cloud" aria-label="Tarik data dari cloud"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v10m0 0-3-3m3 3 3-3"/><path d="M5 19h14"/></svg><span>Tarik</span></button><button id="supaLogoutBtn" class="out" title="Keluar" aria-label="Keluar"><svg class="i" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg><span>Keluar</span></button></div><div id=\"supaDebug\"></div>';
   {const tb=document.createElement('button');tb.id='supaTestBtn';tb.title='Uji koneksi cloud';tb.setAttribute('aria-label','Uji koneksi cloud');tb.innerHTML='<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><span>Uji koneksi</span>';$('#supaPullBtn').after(tb);tb.onclick=()=>selfTest()}
@@ -552,7 +593,7 @@ async function afterLogin(session){
   if(!profile)return;
   booted=true;ME={session,profile};
   const l=$('#supaLogin');if(l)l.classList.remove('on');
-  ensureUserBar();$('#supaUserEmail').textContent=profile.nama||profile.email||session.user.email;$('#supaUserRole').textContent=(profile.role||'')+(profile.nama&&profile.email?' · '+profile.email:'');{const av=$('#supaAv');if(av){const w=String(profile.nama||profile.email||'HR').replace(/@.*/,'').split(/[\s._-]+/).filter(Boolean);av.textContent=((w[0]||'H')[0]+(w[1]?w[1][0]:(w[0]||'R')[1]||'')).toUpperCase()}}
+  ensureUserBar();{const nm=$('#supaUserNm');if(nm)nm.textContent=profile.nama||String(profile.email||session.user.email||'').replace(/@.*/,'')}$('#supaUserEmail').textContent=profile.nama||profile.email||session.user.email;$('#supaUserRole').textContent=(profile.role||'')+(profile.nama&&profile.email?' · '+profile.email:'');{const av=$('#supaAv');if(av){const w=String(profile.nama||profile.email||'HR').replace(/@.*/,'').split(/[\s._-]+/).filter(Boolean);av.textContent=((w[0]||'H')[0]+(w[1]?w[1][0]:(w[0]||'R')[1]||'')).toUpperCase()}}
   setStatus('Menyinkronkan data...');
   try{await pullAll()}catch(e){setStatus('Gagal tarik data: '+errMsg(e));say('⚠ Gagal tarik data cloud, memakai cache perangkat')}
   const fp=syncFiles(setStatus).catch(e=>log('syncFiles err '+errMsg(e)));
