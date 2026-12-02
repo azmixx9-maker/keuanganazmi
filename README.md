@@ -9,6 +9,21 @@ Data dan berkas disimpan di **Supabase**, kodenya di **GitHub**, situsnya tayang
 Tiga dokumen baru di `docs/`: `PANDUAN_UIUX.md` (patokan tampilan untuk Step 9 dan seterusnya), `ALUR_KERJA_PER_STEP.md` (siklus kerja per step, isi Step 9–13, jalur APK) dan `PANDUAN_APK_TAHAP1.md` (cara membangun dan memasang APK Android lewat GitHub). Paket ini juga menambahkan dukungan PWA (`manifest.webmanifest`, `sw.js`, `icons/`) dan folder `apk/` beserta `.github/workflows/build-apk.yml`. APK belum pernah dibangun di lingkungan pembuat; lihat bagian "Status jujur" di panduan APK. Rincian di `docs/CHANGELOG-APK-TAHAP1.md`.
 
 
+## Slip Gaji — Step 12 (laptop/PC)
+
+Judul Slip Gaji diseragamkan dengan modul lain (garis aksen), panel dan daftar karyawan diselaraskan. Hanya CSS (`db104`); logika, PDF, dan kertas slip tidak berubah. Rincian di `docs/CHANGELOG-STEP12-SLIP-GAJI.md`.
+
+
+## Modul PPh 21 — Step 11 (laptop/PC)
+
+Isi PPh 21 diperlebar ke 1360 px, kartu outlet dibuat netral, kartu/tabel/isian diselaraskan dengan modul lain. Hanya CSS (`DB103`); perhitungan pajak dan data tidak berubah. Rincian di `docs/CHANGELOG-STEP11-MODUL-PPH21.md`.
+
+
+## Modul Dokumen — Step 10 (laptop/PC)
+
+Aksen Dokumen diseragamkan ke teal, kartu statistik Dashboard dibuat netral (grid 4 x 2), tombol/isian/chip/tabel diselaraskan dengan modul lain. Hanya CSS (`DB102`); kertas surat dan cetak tidak berubah. Rincian di `docs/CHANGELOG-STEP10-MODUL-DOKUMEN.md`.
+
+
 ## Modul Absensi — Step 9 (laptop/PC)
 
 Modul Absensi diselaraskan dengan Dashboard: aksen biru, kartu radius 16, judul tebal bergaris aksen, dan area isi lebih lebar untuk layar PC. Hanya CSS; data dan cetak tidak berubah. 20 uji fungsi lulus. Rincian di `docs/CHANGELOG-STEP9-MODUL-ABSENSI.md`.
@@ -80,7 +95,7 @@ Nama menu di Supabase/GitHub/Vercel kadang sedikit berubah; cari yang paling mir
 | Berkas / folder | Fungsinya |
 |---|---|
 | `index.html` | Aplikasi utuh. Inilah yang dibuka orang saat mengakses situs. |
-| `config.js` | Alamat Supabase Anda (2 baris). **Wajib diisi.** |
+| `config.js` | Alamat Supabase Anda (2 baris). Pada ZIP ini sudah terisi milik Anda; jangan ditimpa dengan versi kosong. |
 | `vercel.json` | Pengaturan situs untuk Vercel. Tidak perlu disentuh. |
 | `supabase/supabase-setup.sql` | Perintah sekali jalan untuk menyiapkan database dan folder cloud. |
 | `src/modul/` | Kode terpisah per modul (kontrak, absensi, dokumen, pph21). Untuk pengembangan lanjutan. |
@@ -109,7 +124,7 @@ Nama menu di Supabase/GitHub/Vercel kadang sedikit berubah; cari yang paling mir
 4. **Buat akun login**: menu **Authentication → Users → Add user → Create new user** → isi email dan password → **centang "Auto Confirm User"** → *Create*. Ulangi untuk tiap orang yang boleh memakai aplikasi. Akun pertama otomatis menjadi admin.
 5. **Matikan pendaftaran bebas** (wajib, supaya orang asing tidak bisa daftar): **Authentication → Sign In / Providers** (atau *Settings*) → matikan **Allow new users to sign up** → Save.
 6. **Salin alamat project**: **Project Settings → API** (atau *API Keys*). Catat dua hal: **Project URL** dan **Publishable key** (diawali `sb_publishable_`). Jangan pakai *secret* / *service_role*.
-7. Dua nilai ini **wajib** dimasukkan ke `config.js` di langkah C3. Isi bawaannya sengaja kosong supaya aplikasi tidak tersambung ke project lama.
+7. Dua nilai ini **wajib** dimasukkan ke `config.js` di langkah C3. Bila memasang project baru, kosongkan dulu isinya supaya aplikasi tidak tersambung ke project lama. Pada ZIP ini `config.js` sudah terisi milik Anda.
 
 ## C. GitHub (tempat menyimpan kode)
 1. Ekstrak (Extract All) file ZIP ini. Buka foldernya.

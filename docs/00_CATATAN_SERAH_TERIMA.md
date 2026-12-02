@@ -33,7 +33,7 @@ Aplikasi HR internal untuk satu pengguna utama (pemilik) dan beberapa admin. Sat
 ## 2. Struktur repo
 ```
 index.html                 HASIL BUILD, yang dipublikasikan Vercel (jangan diedit tangan)
-config.js                  alamat Supabase (window.OPA_CONFIG); sengaja KOSONG di repo, pemilik wajib mengisi (tanpa isi, login menampilkan pesan "Alamat Supabase belum diisi")
+config.js                  alamat Supabase (window.OPA_CONFIG); sudah berisi Project URL + publishable key milik pemilik (kosong akan memunculkan pesan "Alamat Supabase belum diisi"); jangan ditimpa versi kosong
 vercel.json  .gitignore  build.py
 supabase/supabase-setup.sql   skema, RLS, bucket "arsip", realtime, RPC opa_orphan_objects
 src/modul/*.html           sumber 4 modul (HTML utuh, mengandung base64 logo/formulir)
@@ -117,7 +117,7 @@ Berkas: `src/shell/index.template.html` (blok `<style id="u82">`, sebelum `ui75j
 ## 4h. Perbaikan (v82): pembacaan angka Slip Gaji
 - `src/shell/slipgaji.js`, `slNum`: angka format Indonesia yang tersimpan sebagai **teks** di Excel (mis. `1.500.000`, `Rp 2.350.000`) sebelumnya terbaca 1,5 / 2,35. Kini titik pemisah ribuan dikenali (pola `1.234`, `1.234.567`). Angka berformat desimal (`12.5`, `1.234,5`) tetap seperti semula. Sudah diuji 15 kasus di Node.
 - Terbilang (`slWords`) diuji 18 angka: benar. Modul PPh `num()` sudah benar sejak awal.
-- Alur Kontrak (isian awal dari kontrak terakhir, perpanjangan massal, deteksi tumpang tindih, nomor tertinggi+1) dan logika tarif PPh 21 harian ditinjau dan sengaja tidak diubah. Tabel TER bulanan belum diverifikasi ke PMK 168/2023.
+- Alur Kontrak (isian awal dari kontrak terakhir, perpanjangan massal, deteksi tumpang tindih, nomor tertinggi+1) dan logika tarif PPh 21 harian ditinjau dan sengaja tidak diubah. Tabel TER bulanan: lihat 7c (sudah dicocokkan sebagian).
 
 ## 4i. Fitur baru (v83): Catatan, Pengingat, dan popup saat aplikasi dibuka
 Berkas: `src/shell/nt83js.js` (baru, `{{INC:nt83js}}`), blok `<style id="nt83">` dan halaman `<div class="dy" id="ntv">` di `index.template.html`, `SYNC_KEYS` di `opa-cloud.js`.
@@ -170,7 +170,7 @@ Berkas: `src/modul/dokumen.html` (`arcRows`, `V.arsip`, `arcList`, `arcMatch`, `
 - Baris unggahan punya tombol Detail (`drArc`, tempat Hapus); baris Surat Masuk/Memo yang punya lampiran punya tombol Lihat; surat berstatus Diarsipkan punya "Buka kembali" (`unarc`).
 - **Berkas Online**: data dimuat sekali per kelompok (`fetchAll`, tanpa batas 300), pencarian dan filter jenis (PDF/Excel/Word/Gambar/Lainnya) dilakukan di perangkat. Bawaan sekarang "Semua berkas". Lampiran disimpan di cloud dengan nama internal (kunci), jadi nama asli dan keterangan dicari dari data aplikasi lewat `fileLabels()` (butuh modul Kontrak dan Dokumen sudah termuat, yaitu setelah login). Bila label tidak ditemukan, tampil nama internal seperti sebelumnya. Tombol Lihat (PDF/gambar) memakai signed URL tanpa `download`. Esc menutup panel.
 - Tidak ada perubahan struktur data atau SQL. Diuji di Chromium headless: Arsip Dokumen dengan data contoh (cari, grup, bulan, kosong), panel Berkas Online dengan klien Supabase tiruan (407 berkas, cari berkas di luar 300 terbaru, label lampiran Dokumen/Kontrak/CV, Esc). **Belum diuji terhadap Supabase asli**: perilaku signed URL tanpa `download` dan jumlah berkas besar perlu dikonfirmasi pemilik.
-- Belum dikerjakan (opsi D): Ctrl+K belum mencari berkas arsip/Berkas Online.
+- (selesai di perbaikan-6) Ctrl+K: bila ada kata kunci (>=2 huruf), hasil paling bawah selalu berisi baris "Cari '...' di Berkas Online" (`sdraw` di `index.template.html`); memanggil `OPACloud.openFiles(kata)`, yang kini menerima parameter pencarian awal. Berkas tidak diindeks lokal (data ada di Supabase), jadi pencarian dilakukan di panel Berkas Online. Diuji dengan Supabase tiruan; belum dengan cloud asli.
 
 ## 4o. Upgrade UX Tahap 1 (v89): login, offline, bantuan pintasan, fokus keyboard
 Berkas: `src/shell/ux89js.js` (baru, `{{INC:ux89js}}`), blok `<style id="ux89">` di `index.template.html`. Tidak ada perubahan data, SQL, atau modul.
@@ -222,6 +222,7 @@ Berkas: `src/modul/kontrak-rekrutmen.html` (blok `<style id="v94css">` + `<scrip
 - Data lama tidak diubah: kandidat berstatus CV Diterima / Application Form Dikirim / Diterima tetap utuh; ubah lewat dropdown status bila perlu.
 
 ## 4o7. Kerangka utama baru (v95): sidebar, header, Menu Utama
+> **KOREKSI (uji 2026-12-01):** bagian 4o7–4o11 menggambarkan sidebar permanen, tetapi build yang berjalan memakai **top navigation horizontal** (hasil Step 6 dan Fix A, blok CSS belakangan menimpa). Jangan mencari sidebar di tampilan; navigasi ada di bilah atas dengan dropdown.
 Berkas: `src/shell/index.template.html` (blok `<style id="sh95">` PALING AKHIR; `home()`, `build()`, `NGO`), `src/shell/ui78js.js` (ditulis ulang, kecil), `src/shell/opa-cloud.js` (`ensureUserBar` + nama akun). Tidak ada perubahan data, SQL, atau modul. Blok CSS lama `hm78` dihapus; blok lain (ui75, sb80, sb84, opaui, dst.) dibiarkan dan ditimpa oleh `sh95`.
 - **Sidebar permanen**, juga di Menu Utama (dulu disembunyikan di Menu Utama). Atas ke bawah: merek, "Modul" (switcher 3x2 berlabel: Absensi, Rekrutmen, Kontrak, Dokumen, PPh 21, Slip Gaji, titik kuning = ada yang perlu perhatian), "Menu Utama" dan "Ringkasan Suite" (item tetap, `data-m=-2` dan `-1`), lalu menu modul aktif **paling atas** (fungsi `NGO()` mengurutkan: modul aktif, lalu Karyawan, Laporan, Pengaturan, Lainnya). Item aktif: latar lembut + garis aksen kiri berwarna modul. Footer berupa kartu akun (avatar, nama, status sinkron) + tombol ⋯ + Kunci. Sidebar ciut (`body.sbc`) tetap ada.
 - **Header**: breadcrumb (titik warna modul, Modul > Halaman), pencarian lebar (Ctrl K), ikon simpan/bantuan/pengingat/tema seragam 36 px. Tombol `#hmb` disembunyikan (digantikan item Menu Utama di sidebar; ID tetap ada).
@@ -295,15 +296,52 @@ Berkas: `src/shell/ui97js.js` (baru, `{{INC:ui97js}}`), blok `<style id="cl97">`
 
 ## 7. Tugas lanjutan / belum terverifikasi
 1. **Verifikasi terhadap Supabase asli** (alat bantu: ⋯ → Uji koneksi, panduan `docs/PANDUAN_UJI_SUPABASE.md`; hasil belum pernah dijalankan di Supabase asli) (login, push/pull, realtime, upload Storage, RPC yatim, retensi backup). Di sesi ini hanya struktur dan sintaks yang diperiksa; aplikasi belum dijalankan terhadap Supabase.
-2. **Migrasi lampiran lokal**: cadangan JSON 2026-11-20 memuat 0 berkas lampiran (`idb` kosong) dan cadangan suite hanya mendump satu IndexedDB. Bila ada lampiran hanya di versi lokal lama, buat alat unggah massal/pemulihan lampiran ke Storage.
-3. Uji otomatis (harness) untuk merge3, penomoran, dan sinkron belum disertakan di repo ini.
+2. (alat ada di perbaikan-8, lihat 7d; belum diuji dengan lampiran asli) **Migrasi lampiran lokal**: cadangan JSON 2026-11-20 memuat 0 berkas lampiran (`idb` kosong) dan cadangan suite hanya mendump satu IndexedDB. Bila ada lampiran hanya di versi lokal lama, buat alat unggah massal/pemulihan lampiran ke Storage.
+3. Harness untuk merge3 dan penomoran sudah ada (`tests/`, lihat 7b); uji sinkron end-to-end terhadap Supabase belum.
 4. (selesai di v82) penomoran Memo HR dan Surat Masuk.
 5. Koreksi nomor awal ke angka lebih kecil bisa tertimpa penggabungan "nilai terbesar" antar perangkat; bila perlu tambahkan cara resmi mereset penghitung.
 6. Pesan galat lama menyebut `supabase-tambahan.sql`; isinya kini ada di `supabase-setup.sql` (ubah teks pesannya bila ingin).
 7. Hindari satu berkas 2 MB: pertimbangkan memecah menjadi beberapa halaman/berkas statis dengan tetap satu kerangka.
+
+## 7b. Uji otomatis dan deteksi nomor ganda
+- `tests/uji-penomoran.js` (`node tests/uji-penomoran.js`, 30 uji): nextNo, nextMemoNo, nextIncomingNo, merge3, findDupNos. Kode diambil langsung dari `src/`, bukan salinan; bila baris `const ...=` yang diambilnya diubah namanya, harness akan gagal dengan pesan "baris tidak ditemukan".
+- `findDupNos` (di blok MERGE3 `opa-cloud.js`) dipanggil di `resolveConflict` untuk kunci `opa_db` setelah penggabungan dua admin. Bila ada nomor Surat Keluar/Memo/Surat Masuk ganda, aplikasi menyimpan salinan ke `backup/` dan menampilkan peringatan berisi daftar nomornya. Data TIDAK diubah otomatis (nomor surat bisa sudah tercetak/terkirim); admin memperbaiki manual. Belum diuji dengan Supabase asli.
+- Popup pengingat/lonceng (`auto()` di `src/shell/nt83js.js`) kini juga menampilkan "N nomor surat ganda" (fungsi `dupNos`, membaca `opa_db` di localStorage; menghitung nomor yang dipakai >1 surat di Surat Keluar, Memo, Surat Masuk) dengan tombol Buka ke Surat Keluar. Berlaku untuk semua sebab, bukan hanya penggabungan. Diuji di Chromium dengan data contoh bernomor kembar.
+- Tampilan v96 diperiksa di Chromium headless (login ditiru, data kosong): tanpa galat JS, mode gelap benar. Rincian `docs/CHANGELOG-UJI-V96-DAN-HARNES.md`.
+
+## 7c. Inspeksi Dokumen, PPh 21, Slip Gaji (2026-12-01, tanpa mengubah kode aplikasi)
+- **Dokumen**: dibuat lewat form asli (Chromium headless) untuk semua 9 jenis surat (skk, sp, st, pkwt, mutasi, paklaring, panggilan, interview, bebas): semua tersimpan, nomor otomatis 001 per kode, nomor di pratinjau sama dengan yang tersimpan, nomor manual ganda ditolak, tidak ada nomor ganda di data. Interview wajib jam dan Bebas wajib isi surat (validasi benar).
+- **PPh 21**: `tests/uji-pph21.js` (`node tests/uji-pph21.js`, 59 uji). Tabel TER A/B/C: jumlah lapisan 44/40/41 sama dengan keterangan DJP, 35 titik batas dicocokkan dengan lampiran PMK 168/2023 (ringkasan dari online-pajak.com dan pajak.go.id); semua cocok. **Belum**: seluruh baris tabel dibandingkan satu per satu dengan PDF resmi; sebagian lapisan tengah B dan C hanya diperiksa monoton dan jumlahnya. Aturan harian (<=450 rb 0%, sampai 2,5 jt 0,5%, >2,5 jt manual Ps.17, bruto >10 jt dialihkan ke TER bulanan) sesuai PMK. 6 tab tampil tanpa galat JS dan tanpa overflow halaman; tabel Outlet melebar dan bisa digeser. Import Excel, XML, dan BP21 tidak teruji (library CDN diblokir di sini).
+- **Slip Gaji**: dengan 2 periode contoh: daftar, total gaji bersih (21.743.375 benar), terbilang benar, panah atas/bawah mengganti karyawan, tanpa galat JS. Unduh PDF/ZIP tidak teruji (html2pdf dari CDN). Nomor slip tampil "SG//001" pada data contoh tanpa kode unit; kemungkinan hanya artefak data contoh, perlu dicek dengan data asli.
+
+## 7d. Alat pindah lampiran (perbaikan-8)
+- `alat/ekspor-lampiran-lama.js`: snippet Console untuk aplikasi LAMA; mengekspor IndexedDB `opa_hr_dms` dan `opa_cd_files` ke `OPA-lampiran-lama-TANGGAL.json` (`{app:'opa-hr-suite',type:'lampiran',idb,cd}`, format sama dengan cadangan v2).
+- Aplikasi baru: handler `#rst` (index.template.html) mengenali `type==='lampiran'` -> `lampiranMerge` -> `idbMergeF`: hanya MENAMBAH kunci yang belum ada (tidak `clear()` seperti Pulihkan biasa), lalu `supaPushAll()` + `reload()` supaya sinkron berkas mengunggah ke Storage.
+- Diuji di Chromium: ekspor dari origin simulasi lama (2 berkas Dokumen, 3 Kontrak: string/objek/Blob), gabung ke aplikasi baru; berkas yang sudah ada tidak tertimpa. Unggah ke Supabase asli tidak teruji (klien tiruan). Panduan pemilik: `docs/PANDUAN_PINDAH_LAMPIRAN.md`.
 
 ## 8. Cara menguji cepat setelah perubahan
 1. `python3 build.py` lalu buka `index.html` di Chrome/Edge (atau situs Vercel preview).
 2. Login → pastikan 4 modul termuat, status sinkron tidak merah.
 3. Buat satu Surat Keluar (Otomatis) dan satu manual; periksa nomor berikutnya menyambung.
 4. Buat cadangan JSON dan pulihkan di profil browser bersih untuk memastikan data utuh.
+
+---
+# Perbaikan L — Dashboard
+31. Logo bilah atas disejajarkan dengan menu (sebelumnya ±3 px lebih rendah), tepi bilah atas sejajar isi halaman, kontras Dashboard mode gelap, format tanggal Antrean, label sinkronisasi, label Inggris dihapus. Rincian: `docs/CHANGELOG-FIX-L-DASHBOARD.md`. Blok CSS: `<style id="dash-l">` (paling akhir di `index.template.html`).
+
+---
+# Perbaikan 2 — Judul halaman Dokumen
+32. (Perbaikan 2) Halaman Dokumen (Surat Keluar, Surat Masuk, Memo HR, Arsip, Master Data, Laporan, Karyawan, Outlet, Audit Log, Pengaturan) kini punya judul + keterangan singkat, selaras dengan Absensi/Kontrak. Berkas: `src/modul/dokumen.html` (blok `<style id="opa-pgt">`, tabel `PGT` di `render()`). Tampil hanya di dalam kerangka (`body.emb`). README dan catatan `config.js` diluruskan. Rincian: `docs/CHANGELOG-PERBAIKAN-2-DOKUMEN.md`.
+33. (Perbaikan 3) PPh 21: judul halaman seragam, isian TIN/NITKU/Nama KTP tidak lagi terpotong, hitungan "Outlet (N)" dinamis. Rincian: `docs/CHANGELOG-PERBAIKAN-3-PPH21.md`.
+
+---
+# Step 10 — UI Dokumen
+34. Blok `DB102` (`const DB102` di `index.template.html`, disuntik di `load(i)` untuk indeks 2): aksen teal seragam, kartu statistik netral 4 x 2, tombol/isian/chip/tabel diselaraskan. Kertas surat tidak diubah. Rincian: `docs/CHANGELOG-STEP10-MODUL-DOKUMEN.md`.
+
+---
+# Step 11 — UI PPh 21
+35. Blok `DB103` (`const DB103` di `index.template.html`, disuntik di `load(i)` untuk indeks 3): lebar 1360 px, kartu outlet netral, kartu/tabel/isian diselaraskan. Logika pajak tidak diubah. Rincian: `docs/CHANGELOG-STEP11-MODUL-PPH21.md`.
+
+---
+# Step 12 — UI Slip Gaji
+36. Blok `<style id="db104">` di `index.template.html` (setelah `m81`): judul ber-garis aksen, panel/daftar diselaraskan. `slipgaji.js` tidak diubah. Rincian: `docs/CHANGELOG-STEP12-SLIP-GAJI.md`.

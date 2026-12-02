@@ -12,10 +12,10 @@ Satu modul per step. Setiap step selesai dengan **satu zip** yang bisa diunggah 
 | 8 | Kontrak & Rekrutmen | Selesai |
 | **APK-1** | Paket APK tahap 1 (PWA + pembungkus Android) | Paket dibuat; **APK belum pernah dibangun** (lihat `PANDUAN_APK_TAHAP1.md`) |
 | 9 | Absensi | **Selesai** (laptop/PC saja) |
-| 10 | Dokumen | Berikutnya |
-| 11 | PPh 21 | |
-| 12 | Slip Gaji | |
-| 13 | Halaman kerangka: Automation, Reporting, Daily, Catatan, Tanya AI, Berkas Online | |
+| 10 | Dokumen | **Selesai** (laptop/PC saja) |
+| 11 | PPh 21 | **Selesai** (laptop/PC saja) |
+| 12 | Slip Gaji | **Selesai** (laptop/PC saja) |
+| 13 | Halaman kerangka: Automation, Reporting, Daily, Catatan, Tanya AI, Berkas Online | Berikutnya |
 | APK-2 | Unduh/cetak berkas di Android, APK bertanda tangan | Setelah Step 10 |
 
 Urutan 9→13 mengikuti rencana Step 8. Step 10 (Dokumen) dan Step 11 (PPh 21) menghasilkan PDF/berkas, jadi APK-2 paling berguna diselesaikan sebelum Step 12.

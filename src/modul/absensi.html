@@ -375,7 +375,7 @@ function opaDocName(jenis,o){o=o||{};const no=String(o.no==null?'':o.no).trim(),
  const yr=yi>=0?tk[yi]:(iso?iso.slice(0,4):'');let ref;
  if(sqT)ref=(yr?yr+'-':'')+sqT.padStart(3,'0');
  else if(no)ref=opaSan(no).replace(/\s+/g,'-');
- else ref=iso||new Date().toISOString().slice(0,10);
+ else ref=iso||new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
  const ot=opaSan(o.outlet).slice(0,40).trim();let n=opaSan(jenis)+(ot?' - '+ot+' - ':' ')+ref;const nm=opaTc(o.nama).slice(0,60).trim();if(nm)n+=' - '+nm;
  return n.replace(/[. ]+$/,'')+(o.ext||'')}
 window.opaSetTitle=function(n){try{if(window.parent&&window.parent!==window){if(!window.__opaPT)window.__opaPT=parent.document.title;parent.document.title=n}}catch(e){}document.title=n};

@@ -93,3 +93,24 @@ Diperiksa 1366 px terang + gelap, dengan 4 karyawan / 4 No Clock / 4 keterlambat
 ---
 # Perbaikan K — Warna aksen diseragamkan ke teal merek
 30. Aksen biru (#2563eb dkk) di Dashboard, Kontrak/Rekrutmen, Absensi, dan Dokumen diganti teal merek (#0d6972; gradasi #0b5d66→#138490; mode gelap #68c5c6), sama dengan bilah atas dan Slip Gaji. Lewat penggantian warna pada blok `DB99`, `DB101`, dan gaya Dashboard (`#dsi`) di `index.template.html`. Diuji 1366 px terang + gelap: Dashboard, Daftar Kontrak, Absensi, Dokumen. Belum diperiksa: PPh 21 (tetap hijau), status/badge biru lain (sengaja tidak diubah). Untuk kembali ke biru: balik penggantian warna di tiga blok tersebut (lihat daftar hex di atas).
+
+---
+# Perbaikan L — Avatar akun & bilah atas (basis M3)
+31. **Avatar akun (mis. "AZ") turun dari bilah atas**: sisa gaya sidebar lama (margin-top 8px + padding-top 12px + garis atas) masih menempel di `#supaUserBar`, sehingga avatar turun ±16 px dan teks "Sinkron ✓ ..." meluber ke bawah bilah. Kini avatar 34×34 sejajar dengan ikon lain (selisih 0 px), teks status di bilah disembunyikan (status tetap terlihat lewat titik status `#svb` dan menu akun). Blok `L.` di `index.template.html`.
+32. **Menu "Tools" menimpa kotak "Cari data"** di layar ±1500–1920 px: batas lebar isi bilah atas dinaikkan 1240 → 1480 px (`L2`). Di jendela 761–1080 px jarak antar elemen dirapatkan.
+**Diuji** (avatar contoh dipasang): tumpang tindih 0 dan menu tidak terpotong di 1024, 1060, 1100, 1180, 1280, 1366, 1440, 1500, 1536, 1600, 1680, 1920, 2560 px. Belum diuji dengan login Supabase asli dan foto profil.
+
+---
+# Perbaikan M — Tombol berdampingan di sel tabel
+33. Di tabel dengan dua tombol sejajar dalam satu sel (mis. Karyawan: "Buat kontrak" + "Ubah"), tombol kedua ±6 px lebih tinggi dan hanya berjarak 3 px. Kini sejajar vertikal dan berjarak 8 px (`db100m`, `td>.btn`). Diuji 1366 px dengan 8 karyawan contoh.
+**Hasil uji tombol otomatis**: seluruh 44 halaman, ±25 tombol/kontrol per halaman diklik: 0 error JavaScript (tombol hapus/kunci/impor/ekspor/cetak dilewati). Dashboard, Karyawan dengan data tampil normal.
+**Catatan**: tombol + (pojok kanan bawah) menutupi sebagian baris tabel paling bawah saat layar pendek; gulir tabel sedikit untuk melihatnya. Belum diubah.
+
+---
+# Perbaikan N — Satu warna aksen teal di semua modul & pencarian
+34. Setiap modul masih punya warna aksen sendiri (Kontrak merah muda `--u-br:#B83A74`, Rekrutmen ungu, Absensi cokelat, dll.), terlihat pada pilihan aktif (mis. "PKWT", "12 bln"), tombol "Simpan & ekspor PDF", dan chip "Semua" di pencarian. Kini semua memakai teal (`#0d6972`, mode gelap `#68c5c6`):
+   - **Isi modul (iframe)**: blok `N.` di `db100m` mengganti `--u-br`, `--br`, `--m*`, `--s*`, `--c`, `--ac`, `--v24*`, `--sx-*` (selector `html:root:root:root:root`, juga `body[data-v]`).
+   - **Shell**: blok `N2.` mengganti `--m2..--m6`/`--s2..--s6`, dan `body[class*='a-']{--ac}` untuk halaman Absensi.
+   Warna status (hijau berhasil, kuning peringatan, merah galat) sengaja tidak diubah.
+**Uji fungsi dengan data contoh (1366 px)**: Tambah karyawan (tersimpan, tampil di tabel); Buat Kontrak (validasi "Pilih karyawan terlebih dahulu" muncul bila kosong; setelah karyawan dipilih, draft tersimpan di data); Daftar Kontrak (2 kontrak tampil dengan status & masa berlaku); Catatan baru (tersimpan, hitungan jadi 1); pencarian Ctrl+K (menemukan karyawan & terapis); ganti tema terang/gelap. Seluruh 44 halaman dibuka ulang: 0 error, 0 overflow.
+**Belum diuji fungsi**: tombol Cetak/PDF/ZIP, impor Excel/CSV, Supabase/login/foto profil, Absensi & Dokumen dengan data (perlu dicoba langsung di Chrome).

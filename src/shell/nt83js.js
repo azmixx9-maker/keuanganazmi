@@ -44,6 +44,11 @@ function remRemove(id){var a=load(RK),r=a.filter(function(x){return x.id===id})[
   tst('Pengingat dihapus',['Urungkan',function(){var b=load(RK);b.push(r);save(RK,b);after()}])}
 
 /* ---------- info otomatis dari aplikasi ---------- */
+/* jumlah nomor surat yang dipakai lebih dari satu surat (Surat Keluar, Memo, Surat Masuk) */
+function dupNos(){try{var db=JSON.parse(localStorage.getItem('opa_db')||'{}'),n=0;
+  [['out','no'],['memo','no'],['in','reg']].forEach(function(g){var a=db[g[0]];if(!Array.isArray(a))return;var c={};
+    a.forEach(function(x){var v=String(x&&x[g[1]]||'').trim();if(v)c[v]=(c[v]||0)+1});
+    for(var k in c)if(c[k]>1)n++});return n}catch(e){return 0}}
 function auto(){
   if(opt('opa-rm-auto','1')==='0')return[];
   var A=[];try{
@@ -55,6 +60,7 @@ function auto(){
     add(d.lt.length,d.lt.length+' kasus keterlambatan belum selesai',1,'terlambat');
     add(d.fu,d.fu+' surat masuk perlu ditindaklanjuti',2,'in');
     add(d.rv,d.rv+' surat keluar belum selesai',2,'out');
+    var dn=dupNos();add(dn,dn+' nomor surat ganda, periksa di Dokumen',2,'out');
     add(ps.m.nik,ps.m.nik+' therapist dengan NIK bermasalah',3,'m');
     add(ps.pend,ps.pend+' therapist belum dibuat BP21',3,'p');
     add(ps.bad,ps.bad+' file BP21 belum berhasil di Coretax',3,'a');

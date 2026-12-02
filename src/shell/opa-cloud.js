@@ -293,6 +293,15 @@ function merge3(b,l,r,ctx,path){
   if(typeof l==='number'&&typeof r==='number'&&M_COUNTER.test(path))return Math.max(l,r);
   ctx.conflicts.push(path+' diubah di dua tempat, nilai lokal dipakai');return l
 }
+/* Nomor surat ganda setelah penggabungan (dua admin offline memakai nomor yang sama). Hanya mendeteksi, tidak mengubah data. */
+function findDupNos(db){
+  const out=[];if(!mIsObj(db))return out;
+  const grp=[['Surat Keluar',db.out,x=>x&&x.no],['Memo',db.memo,x=>x&&x.no],['Surat Masuk',db.in,x=>x&&x.reg]];
+  for(const [nm,arr,f] of grp){if(!Array.isArray(arr))continue;const c=new Map();
+    for(const it of arr){const n=String(f(it)||'').trim();if(n)c.set(n,(c.get(n)||0)+1)}
+    c.forEach((v,n)=>{if(v>1)out.push(nm+' '+n+' ('+v+' surat)')})}
+  return out
+}
 /*MERGE3-END*/
 async function loadBase(key){try{const v=await rawGet(BASE_DB,key);return typeof v==='string'?v:null}catch(e){return null}}
 function saveBase(key,str){rawPut(BASE_DB,key,str).catch(()=>{})}
@@ -338,6 +347,7 @@ async function resolveConflict(key,localStr,tries){
   if(!(up.data&&up.data.length))return resolveConflict(key,merged,tries+1);
   pushed(key,merged,up.data[0]);
   log('Digabung '+key+(conflicts.length?' ('+conflicts.length+' bentrok)':''));
+  if(key==='opa_db'&&parsed){try{const du=findDupNos(JSON.parse(merged));if(du.length){await backupText('nomor-ganda-'+key,merged);alert('PERHATIAN: setelah penggabungan data dua admin, ada nomor surat ganda:\n\n'+du.slice(0,8).join('\n')+(du.length>8?'\n...dan '+(du.length-8)+' lainnya':'')+'\n\nBuka Dokumen, cari nomor tersebut, lalu ubah salah satu surat sebelum dikirim/dicetak.')}}catch(e){}}
   if(remoteAdded){say(conflicts.length?'Perubahan dua admin digabung. '+conflicts.length+' bentrok memakai nilai Anda; salinan ada di backup/':'Perubahan admin lain digabung',['Muat ulang',()=>window.reload&&window.reload()]);setTimeout(()=>{if(window.reload)window.reload()},1500)}
   else if(conflicts.length)say(conflicts.length+' bentrok, nilai Anda dipakai; salinan cloud ada di backup/')
 }
@@ -445,7 +455,7 @@ function fileType(x,nm){const e=String(nm||'').split('.').pop().toLowerCase(),t=
   if(['docx','doc'].includes(e)||/word/.test(t))return'doc';
   if(['jpg','jpeg','png','webp','gif'].includes(e)||/^image\//.test(t))return'img';
   return'lain'}
-async function openFiles(){
+async function openFiles(prefill){
   let ov=$('#opaFiles');if(ov)ov.remove();
   ov=document.createElement('div');ov.id='opaFiles';
   ov.className='opf';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Berkas Online');
@@ -491,6 +501,7 @@ async function openFiles(){
     else if(b.dataset.a==='rm'){if(!confirm('Hapus '+r.nm+' dari cloud?'))return;const u=await supa.from('app_files').update({deleted_at:new Date().toISOString()}).eq('file_key',x.file_key);if(u.error)return say('Gagal: '+errMsg(u.error));load()}}
   ov.querySelector('#ofF').onchange=load;ov.querySelector('#ofT').onchange=()=>{LIM=150;draw()};
   let tm=0;Q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{LIM=150;draw()},120)};
+  if(typeof prefill==='string')Q.value=prefill;
   Q.focus();load()
 }
 
@@ -510,7 +521,7 @@ async function findOrphans(purge){
 }
 async function pruneBackups(force){
   if(!ME)return 0;
-  const day=new Date().toISOString().slice(0,10);
+  const day=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   if(!force&&lsGet('opa_cloud_prune','')===day)return 0;
   const r=await supa.storage.from(BUCKET).list('backup',{limit:1000,sortBy:{column:'created_at',order:'desc'}});
   if(r.error||!r.data)throw (r.error||new Error('list backup gagal'));
